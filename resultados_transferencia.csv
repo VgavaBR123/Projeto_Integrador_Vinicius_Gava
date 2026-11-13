@@ -1,0 +1,22 @@
+Cenário,Modelo,F1,Recall,Precisão,Acur. bal.,ROC-AUC,PR-AUC
+C0 Matrícula,Regra (failures),0.488,0.4,0.627,0.642,0.642,0.448
+C0 Matrícula,Regressão Logística,0.436,0.369,0.533,0.605,0.594,0.488
+C0 Matrícula,Regressão Logística + limiar,0.439,0.385,0.51,0.602,0.594,0.488
+C0 Matrícula,Random Forest,0.238,0.138,0.857,0.564,0.608,0.526
+C0 Matrícula,Random Forest + limiar,0.443,0.346,0.616,0.62,0.608,0.526
+C0 Matrícula,XGBoost,0.324,0.223,0.592,0.574,0.564,0.47
+C0 Matrícula,XGBoost + limiar,0.429,0.569,0.344,0.519,0.564,0.47
+C1 1º período,Regra (G1),0.765,0.8,0.732,0.828,0.828,0.652
+C1 1º período,Regressão Logística,0.715,0.715,0.715,0.788,0.899,0.781
+C1 1º período,Regressão Logística + limiar,0.713,0.715,0.71,0.786,0.899,0.781
+C1 1º período,Random Forest,0.519,0.377,0.831,0.67,0.881,0.793
+C1 1º período,Random Forest + limiar,0.743,0.746,0.74,0.809,0.881,0.793
+C1 1º período,XGBoost,0.68,0.638,0.728,0.761,0.873,0.736
+C1 1º período,XGBoost + limiar,0.727,0.746,0.708,0.798,0.873,0.736
+C2 2º período,Regra (G2),0.884,0.938,0.836,0.924,0.924,0.804
+C2 2º período,Regressão Logística,0.794,0.8,0.788,0.847,0.945,0.892
+C2 2º período,Regressão Logística + limiar,0.794,0.831,0.761,0.851,0.945,0.892
+C2 2º período,Random Forest,0.781,0.7,0.883,0.827,0.954,0.905
+C2 2º período,Random Forest + limiar,0.81,0.754,0.875,0.851,0.954,0.905
+C2 2º período,XGBoost,0.78,0.738,0.828,0.831,0.936,0.889
+C2 2º período,XGBoost + limiar,0.797,0.769,0.826,0.845,0.936,0.889
