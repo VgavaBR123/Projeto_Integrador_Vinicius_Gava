@@ -36,10 +36,11 @@ Universidade Tecnológica Federal do Paraná (UTFPR)
   Random Forest and XGBoost, with and without threshold tuning, were compared with a
   trivial classifier and a fixed rule, using 5$\times$10 repeated stratified
   cross-validation, the Wilcoxon test, SHAP and a transfer test to Mathematics.
-  At enrollment, the best model reached F1 of 0.51 against 0.49 for the rule. After
-  the first period, the rule ``G1~$<$~10'' tied with the models in F1 (0.685), although
-  the models ranked students much better (PR-AUC of 0.72 against 0.52). Only after
-  the second period did the models significantly outperform the rule. Simple rules
+  At enrollment, the best model beat the rule by a small margin (F1 of 0.51 against
+  0.49). After the first period, the rule ``G1~$<$~10'' tied with the models in F1
+  (0.685), although the models ranked students much better (PR-AUC of 0.72 against
+  0.52). After the second period, tree-based models again outperformed the rule (F1 of
+  0.77 against 0.73). Simple rules
   are therefore a strong baseline that should always be reported.
 \end{abstract}
 
@@ -54,10 +55,11 @@ Universidade Tecnológica Federal do Paraná (UTFPR)
   Logística, Random Forest e XGBoost, com e sem ajuste de limiar, foram comparados a um
   classificador trivial e a uma regra fixa, com validação cruzada estratificada
   repetida 5$\times$10, teste de Wilcoxon, SHAP e um teste de generalização para
-  Matemática. Na matrícula, o melhor modelo alcançou F1 de 0,51, contra 0,49 da regra.
-  Após o 1º período, a regra ``G1~$<$~10'' empatou com os modelos no F1 (0,685), embora
-  os modelos ordenem os alunos muito melhor (PR-AUC de 0,72 contra 0,52). Só após o
-  2º período os modelos superaram a regra de forma significativa. Regras simples são,
+  Matemática. Na matrícula, o melhor modelo superou a regra por pequena margem (F1 de
+  0,51 contra 0,49). Após o 1º período, a regra ``G1~$<$~10'' empatou com os modelos no
+  F1 (0,685), embora os modelos ordenem os alunos muito melhor (PR-AUC de 0,72 contra
+  0,52). Após o 2º período, os modelos baseados em árvores voltaram a superar a regra (F1
+  de 0,77 contra 0,73). Regras simples são,
   portanto, uma linha de base forte que deve sempre ser relatada.
 \end{resumo}
 
@@ -108,8 +110,9 @@ desempenho, estudos de alerta precoce e estudos que usam a base \textit{Student
 Performance}.
 
 \textbf{Revisões da área.} \cite{namoun2021} revisaram 62 estudos publicados entre 2010 e
-2020 e verificaram que 61,3\% fazem uma predição somativa, isto é, ao fim do período
-letivo, contra 30,6\% que fazem uma predição formativa, ao longo do curso. Notas de
+novembro de 2020 e verificaram que 61,3\% dos modelos fazem uma predição somativa, isto
+é, ao fim do período letivo, contra 30,6\% que fazem uma predição formativa, ao longo do
+curso. Notas de
 avaliações do próprio período estão entre os preditores mais usados, e só cinco estudos
 validaram o modelo em um segundo conjunto de dados. \cite{albreiki2021} revisaram 78
 artigos sobre alunos em risco e evasão e apontaram como lacunas as bases pequenas, a
@@ -118,17 +121,17 @@ duas revisões indicam que a maior parte da literatura prevê o desempenho quand
 tarde para agir e raramente testa os modelos em outros dados, pontos que o presente
 estudo trata diretamente.
 
-\textbf{Alerta precoce.} \cite{akcapinar2019} usaram dados de interação de 76
-universitários em um ambiente virtual para construir um sistema de alerta precoce. O
-melhor modelo identificou os alunos que reprovariam com cerca de 89\% de acerto ao fim
-do semestre, mas já na terceira semana o acerto era de cerca de 74\%. Esse resultado
-ilustra o compromisso entre antecedência e desempenho que também aparece entre os
-cenários C0, C1 e C2 deste trabalho, embora em outro tipo de dado e medido apenas pela
-taxa de acerto. Mais recentemente, \cite{arslan2026} propuseram o Ex-ADA, um AdaBoost
+\textbf{Alerta precoce.} \cite{akcapinar2019} usaram dados de interação no ambiente
+virtual de 76 universitários de uma disciplina semipresencial para construir um sistema
+de alerta precoce. Ao fim do semestre, o melhor modelo (kNN) identificou 89\% dos alunos
+que reprovariam, com acurácia geral de 86\%; já na terceira semana, identificava 74\%
+deles. Esse resultado ilustra o compromisso entre antecedência e desempenho que também
+aparece entre os cenários C0, C1 e C2 deste trabalho, embora em outro tipo de dado e
+sem comparação com regras simples. Mais recentemente, \cite{arslan2026} propuseram o Ex-ADA, um AdaBoost
 explicado por SHAP, para identificar alunos em risco em uma disciplina de introdução à
 programação, com dados acadêmicos e de engajamento de 642 estudantes. O modelo alcançou
-AUC de 0,92 e apontou frequência, desempenho em avaliações práticas e entrega de tarefas
-como os preditores mais influentes, o que mostra o uso de SHAP para orientar
+AUC de 0,92 e apontou a frequência, o desempenho nas provas práticas intermediárias e a
+realização das tarefas de casa como os preditores mais influentes, o que mostra o uso de SHAP para orientar
 intervenções.
 
 \textbf{Estudos com a base \textit{Student Performance}.} \cite{cortez2008} criaram a
@@ -141,7 +144,7 @@ Sem notas, em Português, o melhor modelo quase não superou a classe majoritár
 contra 84,6\%). Esses resultados, porém, foram medidos só pela taxa de acerto, que é
 pouco informativa quando a classe em risco é minoritária.
 
-Trabalhos recentes reforçam o peso das notas. \cite{vecchi2026} comparou sete
+Trabalhos recentes reforçam o peso das notas. \cite{vecchi2026} comparou oito
 classificadores nas duas disciplinas da base, com explicações por SHAP, e mostrou que,
 sem \texttt{G1} e \texttt{G2}, a AUC e o F1 caem bastante e a variância aumenta. O autor
 também observou que, em Português, o F1 pode continuar alto mesmo quando a AUC cai, por
@@ -150,21 +153,26 @@ CatBoost por votação suave, com explicações por SHAP e LIME, e relataram 91,
 acurácia e ROC-AUC de 0,953 na mesma base, mas usando as notas \texttt{G1} e
 \texttt{G2}, sem comparação com regras simples; os próprios autores apontam o risco de
 vazamento de \texttt{G2} e deixam a análise sem essas notas como trabalho futuro.
-\cite{vasquez2026} trataram a nota final como regressão e
-compararam um cenário de alerta precoce, sem notas, com um cenário atualizado, com
-\texttt{G1} e \texttt{G2}. No cenário atualizado, quase toda a importância do modelo
-ficou concentrada em \texttt{G2}; no cenário precoce, o melhor modelo foi uma regressão
-linear, e não os \textit{ensembles}. \cite{zatserkovnyi2026} retiraram \texttt{G1} e
-\texttt{G2} de propósito para permitir intervenção desde o início do ano e compararam
-XGBoost, LightGBM, CatBoost e EBM, que teve o melhor resultado. Esse estudo, porém,
-juntou as duas disciplinas sem retirar explicitamente os alunos que aparecem nas duas
+\cite{vasquez2026} trataram a nota final como regressão, usando
+apenas a tabela de Português, e compararam um cenário de alerta precoce, sem notas, com
+um cenário atualizado, com \texttt{G1} e \texttt{G2}. No cenário atualizado, quase toda a
+importância do modelo ficou concentrada em \texttt{G2}; no cenário precoce, o melhor
+modelo foi a regressão Ridge, um modelo linear regularizado, e não os
+\textit{ensembles}. \cite{zatserkovnyi2026} retiraram \texttt{G1} e \texttt{G2} de
+propósito para permitir intervenção desde o início do ano e compararam XGBoost,
+LightGBM, CatBoost e EBM; o EBM teve a maior ROC-AUC (0,685), embora o CatBoost tenha
+obtido acurácia e F1 ligeiramente maiores. Esse estudo, porém, juntou as duas
+disciplinas (1.044 registros) sem retirar explicitamente os alunos que aparecem nas duas
 tabelas, o que pode causar vazamento de dados.
 
-\textbf{Lacuna.} Nenhum dos trabalhos acima compara os modelos com uma regra fixa de uma
-única variável em cada momento do ano, avalia um cenário intermediário apenas com
-\texttt{G1}, ajusta o limiar de decisão ou testa a generalização para outra disciplina
-retirando os alunos em comum. O presente estudo combina esses elementos, com F1 da
-classe em risco, PR-AUC e teste de Wilcoxon pareado.
+\textbf{Lacuna.} Entre os trabalhos acima, apenas \cite{cortez2008} compararam os
+modelos com uma regra simples e avaliaram um cenário só com \texttt{G1}, mas medindo
+apenas a taxa de acerto. Nenhum deles faz essa comparação com métricas adequadas à
+classe minoritária e teste estatístico, ajusta o limiar de decisão ou testa a
+generalização para outra disciplina retirando os alunos em comum. O presente estudo
+retoma a comparação de Cortez e Silva em cada momento do ano e a complementa com F1 da
+classe em risco, PR-AUC, teste de Wilcoxon pareado, ajuste de limiar e teste de
+transferência.
 
 
 \section{Metodologia}
@@ -340,9 +348,9 @@ A Figura~\ref{fig:cm} mostra as matrizes de confusão do XGBoost no conjunto de 
 separado. Em C1, o modelo identificou 15 dos 20 alunos em risco e gerou 15 falsos
 alarmes entre os 110 aprovados. Os falsos alarmes tinham, em média, \texttt{G1} de 8,2 e
 nota final de 10,4, ou seja, eram alunos que de fato estavam no limite e se recuperaram.
-Dos cinco alunos em risco não detectados, três tiraram 10 ou mais em \texttt{G1}. Um
-deles tirou 10 nos dois períodos e terminou o ano com nota final 1, e outro terminou com
-nota 0, o que sugere abandono. Casos assim são difíceis de prever com os dados
+Dos cinco alunos em risco não detectados, três tiraram 10 ou mais em \texttt{G1}; um
+deles tirou 10 nos dois períodos e terminou o ano com nota final 1. Outro aluno não
+detectado terminou com nota 0, o que sugere abandono. Casos assim são difíceis de prever com os dados
 disponíveis no 1º período.
 
 \begin{figure}[ht]
@@ -376,7 +384,7 @@ A Tabela~\ref{tab:transf} mostra os resultados com treino em Português e teste 
 Matemática. A regra fixa foi o método mais robusto: alcançou o maior F1 nos três
 cenários (0,488 em C0, 0,765 em C1 e 0,884 em C2). Os modelos perderam desempenho ao
 mudar de disciplina, principalmente com o limiar padrão: o Random Forest em C1 caiu para
-F1 de 0,519. O ajuste de limiar reduziu essa perda. Mesmo assim, os modelos mantiveram a
+F1 de 0,519. O ajuste de limiar reduziu essa perda no Random Forest e no XGBoost. Mesmo assim, os modelos mantiveram a
 melhor ordenação nos cenários com notas (ROC-AUC de 0,90 da Regressão Logística em C1,
 contra 0,83 da regra). Em C0, nenhum método passou de ROC-AUC 0,65, o que indica que os
 padrões de perfil aprendidos em Português pouco se transferem para Matemática.
@@ -391,8 +399,9 @@ melhor F1 ficou em 0,51, o que significa muitos alunos não detectados ou muitos
 alarmes. Quanto ao valor do aprendizado de máquina, ele depende do uso pretendido. Para
 uma decisão binária, a regra \texttt{G1}~$<$~10 empata com os modelos no 1º período e
 generaliza melhor para outra disciplina. Para ordenar os alunos por risco, como quando
-há vagas limitadas de reforço, os modelos são claramente superiores. Os modelos só
-superam a regra no F1 após o 2º período, quando o ganho tem pouco valor prático. Um
+há vagas limitadas de reforço, os modelos são claramente superiores. No F1, os modelos
+superam a regra só por pequena margem na matrícula, quando o desempenho de todos é
+baixo, e após o 2º período, quando o ganho tem pouco valor prático. Um
 resultado inesperado foi o efeito do limiar: com o limiar padrão, o Random Forest parece
 o pior modelo em C0 e C1, mas, com o limiar ajustado, fica entre os melhores. Comparações
 entre modelos que não ajustam o limiar podem, portanto, levar a conclusões erradas.
@@ -408,7 +417,8 @@ testes de significância, cuidados contra vazamento de dados e um teste em outra
 disciplina, os resultados mostraram que: (i) apenas com dados de matrícula, a
 identificação é limitada (F1 de 0,51); (ii) após o 1º período, a regra
 \texttt{G1}~$<$~10 empata com os modelos no F1, embora os modelos ordenem os alunos
-muito melhor; (iii) os modelos superam a regra no F1 só após o 2º período; e (iv) a
+muito melhor; (iii) no F1, os modelos superam a regra apenas por pequena margem na
+matrícula e após o 2º período; e (iv) a
 regra é mais robusta quando aplicada a outra disciplina.
 
 A principal contribuição é metodológica: mostrar que, nesta base, boa parte do
