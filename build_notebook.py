@@ -148,9 +148,11 @@ def modelos(cen, y):
         'Regressão Logística': LogisticRegression(class_weight='balanced', max_iter=2000, C=1.0),
         'Random Forest': RandomForestClassifier(n_estimators=500, min_samples_leaf=2, class_weight='balanced_subsample',
                                                 n_jobs=-1, random_state=SEED),
+        # O resultado do XGBoost muda com o número de threads; fixar 16 reproduz os resultados publicados
+        # em qualquer máquina.
         'XGBoost': XGBClassifier(n_estimators=300, max_depth=3, learning_rate=0.05, subsample=0.8,
                                  colsample_bytree=0.8, scale_pos_weight=spw, eval_metric='logloss',
-                                 random_state=SEED, n_jobs=-1),
+                                 random_state=SEED, n_jobs=16),
     }
 
 
