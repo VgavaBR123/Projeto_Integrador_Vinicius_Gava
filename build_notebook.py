@@ -222,7 +222,7 @@ fig.legend(*ax[0].get_legend_handles_labels(), loc='lower center', ncol=4, fonts
 plt.tight_layout(); plt.savefig(f'{FIG}/cv_f1_recall.png', dpi=200, bbox_inches='tight'); plt.show()
 """)
 
-md("### Testes de significância\nTeste de Wilcoxon pareado (mesmas dobras) do F1 de cada modelo contra a Regressão Logística e contra a regra. Como as dobras repetidas não são totalmente independentes, os p-valores são indicativos.")
+md("### Testes de significância\nTeste de Wilcoxon pareado (mesmas dobras) do F1 de cada modelo contra a regra, e de cada modelo com limiar ajustado contra o mesmo modelo com limiar padrão. Como as dobras repetidas não são totalmente independentes, os p-valores são indicativos.")
 
 code(r"""
 sig = []
@@ -313,7 +313,7 @@ pd.DataFrame({'Atributo C0': imp_c0.index[:10], '|SHAP| C0': imp_c0.values[:10].
 
 md(r"""
 ## 7. Generalização: treino em Português → teste em Matemática
-382 alunos aparecem nas duas bases (chave de junção do `student-merge.R` dos autores). Para evitar vazamento, o treino usa **só os alunos de Português que não estão na base de Matemática**. O teste é feito em toda a base de Matemática, que tem outra disciplina, outra distribuição de notas e 33% dos alunos em risco.
+Segundo os autores, 382 alunos aparecem nas duas bases (a junção do `student-merge.R` gera 382 pares). Com a mesma chave de junção, 374 registros de Português têm correspondente em Matemática; alguns valores da chave se repetem, por isso o número difere de 382. Para evitar vazamento, esses 374 registros são retirados e o treino usa **só os 275 alunos de Português sem correspondente na base de Matemática**. O teste é feito em toda a base de Matemática, que tem outra disciplina, outra distribuição de notas e 33% dos alunos em risco.
 """)
 
 code(r"""
@@ -342,6 +342,15 @@ resumo = res[res.Modelo != 'Trivial (maioria)'].groupby(['Cenário', 'Modelo'])[
 resumo = resumo.unstack('Cenário').swaplevel(axis=1).sort_index(axis=1, level=0)
 resumo.to_csv('resumo_cv.csv')
 resumo
+""")
+
+md(r"""
+## 9. Conclusões
+- **Matrícula (C0):** sem notas, a identificação é limitada. O melhor F1 é 0,51 (Random Forest com limiar ajustado), só um pouco acima da regra `failures ≥ 1` (0,49; p = 0,010).
+- **1º período (C1):** a regra `G1 < 10` empata com os modelos no F1 (0,685), mas os modelos ordenam os alunos muito melhor (PR-AUC de 0,72 contra 0,52).
+- **2º período (C2):** os modelos baseados em árvores superam a regra `G2 < 10` (XGBoost 0,765 contra 0,727), mas o ganho chega quando resta pouco tempo para intervir.
+- **Limiar:** ajustar o limiar de decisão muda muito o Random Forest (C0: F1 de 0,38 para 0,51).
+- **Português → Matemática:** a regra fixa é a mais robusta, com o maior F1 nos três cenários.
 """)
 
 nb = nbf.v4.new_notebook(cells=cells, metadata={

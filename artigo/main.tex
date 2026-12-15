@@ -239,7 +239,8 @@ coluna para os binários), e os numéricos foram padronizados para média zero e
 desvio-padrão um. Para lidar com o desbalanceamento das classes, não foi feita
 reamostragem: a Regressão Logística e o Random Forest usam pesos de classe balanceados,
 e o XGBoost usa o parâmetro \texttt{scale\_pos\_weight}, igual à razão entre o número
-de alunos aprovados e em risco no treino.
+de alunos aprovados e em risco: cerca de 5,5 na base de Português e 2,9 no treino do
+teste de generalização.
 
 \subsection{Modelos}
 \label{sub:modelos}
@@ -291,9 +292,10 @@ mostra quanto cada atributo contribuiu para cada previsão do XGBoost.
 
 Para verificar se o que foi aprendido em Português vale para outra disciplina, os
 modelos foram treinados em Português e testados em toda a base de Matemática. Segundo os
-autores da base, 382 alunos aparecem nas duas tabelas. Esses alunos foram identificados
-pelos mesmos atributos de junção usados pelos autores e retirados do treino, que ficou
-com 275 alunos de Português (25,5\% em risco). Matemática tem outra distribuição de
+autores da base, 382 alunos aparecem nas duas tabelas. Com os mesmos atributos de junção
+usados pelos autores, 374 registros de Português têm correspondente em Matemática (alguns
+valores da chave se repetem); eles foram retirados do treino, que ficou com 275 alunos
+de Português (25,5\% em risco). Matemática tem outra distribuição de
 notas e o dobro da proporção de alunos em risco, o que torna o teste exigente.
 
 
