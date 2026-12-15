@@ -148,7 +148,9 @@ também observou que, em Português, o F1 pode continuar alto mesmo quando a AUC
 causa do desbalanceamento. \cite{nasar2026} combinaram Random Forest, XGBoost e
 CatBoost por votação suave, com explicações por SHAP e LIME, e relataram 91,8\% de
 acurácia e ROC-AUC de 0,953 na mesma base, mas usando as notas \texttt{G1} e
-\texttt{G2} e sem comparação com regras simples. \cite{vasquez2026} trataram a nota final como regressão e
+\texttt{G2}, sem comparação com regras simples; os próprios autores apontam o risco de
+vazamento de \texttt{G2} e deixam a análise sem essas notas como trabalho futuro.
+\cite{vasquez2026} trataram a nota final como regressão e
 compararam um cenário de alerta precoce, sem notas, com um cenário atualizado, com
 \texttt{G1} e \texttt{G2}. No cenário atualizado, quase toda a importância do modelo
 ficou concentrada em \texttt{G2}; no cenário precoce, o melhor modelo foi uma regressão
