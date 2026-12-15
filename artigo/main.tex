@@ -1,0 +1,433 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+
+\usepackage{graphicx,url}
+\usepackage{amsmath}
+
+\usepackage[brazil]{babel}
+\usepackage[utf8]{inputenc}
+\sloppy
+
+\graphicspath{{figuras/}}
+
+\title{Quão cedo é possível identificar o aluno em risco de reprovação?\\
+Um estudo piloto comparando aprendizado de máquina e regras simples}
+
+\author{Vinicius Gava de Oliveira\inst{1}}
+
+\address{Especialização em Ciência de Dados\\
+Universidade Tecnológica Federal do Paraná (UTFPR)
+  \email{PREENCHER\_SEU\_EMAIL@alunos.utfpr.edu.br}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  Interventions for students at risk of failing only work if these students are
+  identified early. Many studies report high accuracy, but use grades from the same
+  school year as input, which only exist when it is already late to act, and rarely
+  compare models against simple rules. This pilot study uses the public UCI Student
+  Performance dataset (649 students of Portuguese) to measure how early at-risk
+  students (final grade below 10) can be identified, in three scenarios: enrollment
+  only, after the first grading period and after the second. Logistic Regression,
+  Random Forest and XGBoost, with and without threshold tuning, were compared with a
+  trivial classifier and a fixed rule, using 5$\times$10 repeated stratified
+  cross-validation, the Wilcoxon test, SHAP and a transfer test to Mathematics.
+  At enrollment, the best model reached F1 of 0.51 against 0.49 for the rule. After
+  the first period, the rule ``G1~$<$~10'' tied with the models in F1 (0.685), although
+  the models ranked students much better (PR-AUC of 0.72 against 0.52). Only after
+  the second period did the models significantly outperform the rule. Simple rules
+  are therefore a strong baseline that should always be reported.
+\end{abstract}
+
+\begin{resumo}
+  Intervenções para alunos em risco de reprovação só funcionam se esses alunos forem
+  identificados cedo. Muitos trabalhos relatam alta acurácia, mas usam como entrada
+  notas do próprio ano letivo, que só existem quando já é tarde para agir, e raramente
+  comparam os modelos com regras simples. Este estudo piloto usa a base pública
+  \textit{Student Performance} da UCI (649 alunos de Português) para medir quão cedo é
+  possível identificar o aluno em risco (nota final menor que 10) em três cenários:
+  apenas dados de matrícula, após o 1º período e após o 2º período. Regressão
+  Logística, Random Forest e XGBoost, com e sem ajuste de limiar, foram comparados a um
+  classificador trivial e a uma regra fixa, com validação cruzada estratificada
+  repetida 5$\times$10, teste de Wilcoxon, SHAP e um teste de generalização para
+  Matemática. Na matrícula, o melhor modelo alcançou F1 de 0,51, contra 0,49 da regra.
+  Após o 1º período, a regra ``G1~$<$~10'' empatou com os modelos no F1 (0,685), embora
+  os modelos ordenem os alunos muito melhor (PR-AUC de 0,72 contra 0,52). Só após o
+  2º período os modelos superaram a regra de forma significativa. Regras simples são,
+  portanto, uma linha de base forte que deve sempre ser relatada.
+\end{resumo}
+
+
+\section{Introdução}
+\label{sec:1}
+
+A reprovação escolar tem custo alto para o aluno, que perde tempo e motivação, e para a
+escola, que precisa oferecer a mesma série novamente. Ações como reforço escolar e
+tutoria reduzem esse custo, mas só funcionam se o aluno em risco for identificado
+enquanto ainda há tempo de agir. Por isso, a mineração de dados educacionais tem
+estudado modelos de aprendizado de máquina capazes de prever o desempenho dos alunos a
+partir de dados que a escola já possui.
+
+Uma das bases públicas mais usadas nessa linha é a \textit{Student Performance}, da UCI,
+com dados de alunos do ensino secundário de duas escolas portuguesas
+\cite{cortez2008}. Nela, as notas do 1º e do 2º período (\texttt{G1} e \texttt{G2}) têm
+correlação de 0,83 e 0,92 com a nota final (\texttt{G3}). Isso cria um problema
+prático: modelos que usam essas notas alcançam acurácia alta, mas \texttt{G2} só existe
+perto do fim do ano letivo, quando a janela para intervir já é curta. Esse problema não
+é exclusivo desta base: a maioria dos estudos da área faz a predição ao fim do período
+letivo, e não ao longo dele \cite{namoun2021}. Além disso, uma
+regra simples, como ``o aluno está em risco se tirou menos de 10 no 1º período'', já
+captura boa parte dessa informação. Sem comparar os modelos com esse tipo de regra, não
+é possível saber quanto o aprendizado de máquina realmente acrescenta.
+
+Este trabalho investiga duas perguntas: (i) quão cedo, ao longo do ano letivo, é
+possível identificar o aluno em risco de reprovação; e (ii) se modelos de aprendizado de
+máquina superam regras simples nessa tarefa. Para isso, foram definidos três cenários,
+conforme a informação disponível em cada momento do ano: somente dados de matrícula, após
+o 1º período e após o 2º período. Em cada cenário, Regressão Logística, Random Forest e
+XGBoost foram comparados com um classificador trivial e com uma regra fixa, usando
+validação cruzada estratificada repetida e cuidados explícitos contra vazamento de dados.
+O estudo também analisa os erros do modelo, explica suas decisões com SHAP e testa se o
+que foi aprendido em Português se mantém em Matemática.
+
+O texto está organizado da seguinte forma: a Seção~\ref{sec:2} apresenta os trabalhos
+relacionados; a Seção~\ref{sec:3} descreve a base de dados, os cenários, os modelos e a
+avaliação; os resultados experimentais estão na Seção~\ref{sec:4}; por fim, a
+Seção~\ref{sec:5} apresenta a conclusão e propostas de trabalhos futuros.
+
+
+\section{Trabalhos Relacionados}
+\label{sec:2}
+
+Os trabalhos relacionados podem ser agrupados em três linhas: revisões sobre predição de
+desempenho, estudos de alerta precoce e estudos que usam a base \textit{Student
+Performance}.
+
+\textbf{Revisões da área.} \cite{namoun2021} revisaram 62 estudos publicados entre 2010 e
+2020 e verificaram que 61,3\% fazem uma predição somativa, isto é, ao fim do período
+letivo, contra 30,6\% que fazem uma predição formativa, ao longo do curso. Notas de
+avaliações do próprio período estão entre os preditores mais usados, e só cinco estudos
+validaram o modelo em um segundo conjunto de dados. \cite{albreiki2021} revisaram 78
+artigos sobre alunos em risco e evasão e apontaram como lacunas as bases pequenas, a
+pouca atenção ao desbalanceamento de classes e a falta de propostas de intervenção. As
+duas revisões indicam que a maior parte da literatura prevê o desempenho quando já é
+tarde para agir e raramente testa os modelos em outros dados, pontos que o presente
+estudo trata diretamente.
+
+\textbf{Alerta precoce.} \cite{akcapinar2019} usaram dados de interação de 76
+universitários em um ambiente virtual para construir um sistema de alerta precoce. O
+melhor modelo identificou os alunos que reprovariam com cerca de 89\% de acerto ao fim
+do semestre, mas já na terceira semana o acerto era de cerca de 74\%. Esse resultado
+ilustra o compromisso entre antecedência e desempenho que também aparece entre os
+cenários C0, C1 e C2 deste trabalho, embora em outro tipo de dado e medido apenas pela
+taxa de acerto.
+
+\textbf{Estudos com a base \textit{Student Performance}.} \cite{cortez2008} criaram a
+base e avaliaram Árvores de Decisão, Random Forest, Redes Neurais e SVM em três
+configurações: com \texttt{G1} e \texttt{G2}, sem \texttt{G2} e sem nenhuma nota. Os
+autores já incluíram um preditor ingênuo como referência, que repete a nota do último
+período disponível ou, sem notas, prevê a classe majoritária. Com as duas notas, esse
+preditor ingênuo superou o melhor modelo em Matemática (91,9\% contra 91,2\% de acerto).
+Sem notas, em Português, o melhor modelo quase não superou a classe majoritária (85,0\%
+contra 84,6\%). Esses resultados, porém, foram medidos só pela taxa de acerto, que é
+pouco informativa quando a classe em risco é minoritária.
+
+Trabalhos recentes reforçam o peso das notas. \cite{vecchi2026} comparou sete
+classificadores nas duas disciplinas da base, com explicações por SHAP, e mostrou que,
+sem \texttt{G1} e \texttt{G2}, a AUC e o F1 caem bastante e a variância aumenta. O autor
+também observou que, em Português, o F1 pode continuar alto mesmo quando a AUC cai, por
+causa do desbalanceamento. \cite{vasquez2026} trataram a nota final como regressão e
+compararam um cenário de alerta precoce, sem notas, com um cenário atualizado, com
+\texttt{G1} e \texttt{G2}. No cenário atualizado, quase toda a importância do modelo
+ficou concentrada em \texttt{G2}; no cenário precoce, o melhor modelo foi uma regressão
+linear, e não os \textit{ensembles}. \cite{zatserkovnyi2026} retiraram \texttt{G1} e
+\texttt{G2} de propósito para permitir intervenção desde o início do ano e compararam
+XGBoost, LightGBM, CatBoost e EBM, que teve o melhor resultado. Esse estudo, porém,
+juntou as duas disciplinas sem retirar explicitamente os alunos que aparecem nas duas
+tabelas, o que pode causar vazamento de dados.
+
+\textbf{Lacuna.} Nenhum dos trabalhos acima compara os modelos com uma regra fixa de uma
+única variável em cada momento do ano, avalia um cenário intermediário apenas com
+\texttt{G1}, ajusta o limiar de decisão ou testa a generalização para outra disciplina
+retirando os alunos em comum. O presente estudo combina esses elementos, com F1 da
+classe em risco, PR-AUC e teste de Wilcoxon pareado.
+
+
+\section{Metodologia}
+\label{sec:3}
+
+Todo o experimento foi implementado em Python, com as bibliotecas scikit-learn, XGBoost
+e SHAP. O código, os resultados e as figuras estão disponíveis no repositório indicado
+na Seção~\ref{sec:links}, em um notebook que pode ser executado do início ao fim.
+
+\subsection{Base de dados}
+\label{sub:base}
+
+A base \textit{Student Performance} \cite{cortez2008} está disponível no repositório da
+UCI sob licença CC BY 4.0. Ela contém dados de alunos do ensino secundário de duas
+escolas de Portugal (Gabriel Pereira e Mousinho da Silveira), coletados por
+questionários e pelos registros escolares. Há duas tabelas: Português, com 649 alunos,
+usada como base principal; e Matemática, com 395 alunos, usada no teste de
+generalização. Cada aluno tem 30 atributos de perfil (demográficos, sociais e escolares,
+como escolaridade dos pais, tempo de estudo, reprovações anteriores e consumo de álcool),
+além das notas \texttt{G1}, \texttt{G2} e \texttt{G3}, em escala de 0 a 20. Não há
+valores ausentes nem registros duplicados. Os dados são anônimos, o que dispensa
+restrições éticas adicionais.
+
+O alvo é binário: o aluno está \textbf{em risco} quando a nota final é menor que 10
+(\texttt{G3}~$<$~10), o critério de reprovação do sistema português. Em Português,
+100 alunos (15,4\%) estão em risco; em Matemática, 130 (32,9\%). A
+Figura~\ref{fig:eda} mostra a distribuição de \texttt{G3}, a relação entre \texttt{G1}
+e \texttt{G3} e a taxa de risco por número de reprovações anteriores.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{eda.png}
+\caption{Análise exploratória da base de Português: distribuição da nota final, relação
+entre \texttt{G1} e \texttt{G3} e proporção de alunos em risco por número de
+reprovações anteriores.}
+\label{fig:eda}
+\end{figure}
+
+\subsection{Cenários e prevenção de vazamento de dados}
+\label{sub:cenarios}
+
+Para responder quão cedo o risco pode ser identificado, foram definidos três cenários,
+cada um com a informação que a escola teria naquele momento do ano:
+
+\begin{itemize}
+  \item \textbf{C0 -- Matrícula:} apenas os atributos de perfil, sem nenhuma nota;
+  \item \textbf{C1 -- 1º período:} C0 mais a nota \texttt{G1};
+  \item \textbf{C2 -- 2º período:} C0 mais as notas \texttt{G1} e \texttt{G2}.
+\end{itemize}
+
+Três cuidados evitam o vazamento de dados. Primeiro, o atributo \texttt{absences}
+(faltas) foi excluído dos três cenários, porque registra o total do ano inteiro e não
+pode ser separado por período; usá-lo em C0 ou C1 seria usar informação do futuro.
+Restaram 29 atributos de perfil, sendo 17 categóricos. Segundo, todo o
+pré-processamento fica dentro de um \textit{Pipeline} e é ajustado apenas nos dados de
+treino de cada dobra. Terceiro, no teste de generalização (Seção~\ref{sub:transf}), os
+alunos que aparecem nas duas tabelas foram retirados do treino.
+
+\subsection{Pré-processamento}
+\label{sub:prep}
+
+Os atributos categóricos foram transformados por \textit{one-hot encoding} (com uma única
+coluna para os binários), e os numéricos foram padronizados para média zero e
+desvio-padrão um. Para lidar com o desbalanceamento das classes, não foi feita
+reamostragem: a Regressão Logística e o Random Forest usam pesos de classe balanceados,
+e o XGBoost usa o parâmetro \texttt{scale\_pos\_weight}, igual à razão entre o número
+de alunos aprovados e em risco no treino.
+
+\subsection{Modelos}
+\label{sub:modelos}
+
+Foram comparados cinco tipos de classificador:
+
+\begin{itemize}
+  \item \textbf{Trivial:} prevê sempre a classe majoritária (aprovado). Serve como piso.
+  \item \textbf{Regra fixa:} usa uma única coluna e um limiar, sem aprender nada. Em C0,
+    o aluno está em risco se \texttt{failures}~$\geq$~1 (já reprovou antes); em C1, se
+    \texttt{G1}~$<$~10; em C2, se \texttt{G2}~$<$~10.
+  \item \textbf{Regressão Logística:} \texttt{C}~=~1,0 e pesos de classe balanceados.
+  \item \textbf{Random Forest:} 500 árvores, no mínimo 2 amostras por folha e pesos de
+    classe balanceados por amostra \textit{bootstrap}.
+  \item \textbf{XGBoost:} 300 árvores, profundidade máxima 3, taxa de aprendizado 0,05 e
+    subamostragem de 80\% das linhas e das colunas.
+\end{itemize}
+
+Os hiperparâmetros foram fixados em valores conservadores, sem busca, porque a base é
+pequena e o objetivo é comparar o efeito da informação disponível, não otimizar cada
+modelo. Cada modelo de aprendizado de máquina foi avaliado de duas formas: com o limiar
+padrão de 0,5 e com o \textbf{limiar ajustado}. Na segunda, o limiar de decisão que
+maximiza o F1 é escolhido por validação cruzada interna de 3 dobras, usando apenas os
+dados de treino de cada dobra externa (\texttt{TunedThresholdClassifierCV}).
+
+\subsection{Avaliação}
+\label{sub:avaliacao}
+
+O experimento principal usa validação cruzada estratificada repetida, com 5 dobras e
+10 repetições, o que gera 50 avaliações por modelo e cenário. Todos os modelos usam as
+mesmas dobras. Como a classe em risco é minoritária (15,4\%), a acurácia seria enganosa:
+o classificador trivial acertaria 84,6\% dos casos sem identificar nenhum aluno em risco.
+Por isso, a métrica principal é o \textbf{F1 da classe ``em risco''}, a média harmônica
+entre precisão e \textit{recall}. Também foram registrados o \textit{recall}, a precisão,
+a acurácia balanceada, a ROC-AUC e a PR-AUC (precisão média), que mede a qualidade da
+ordenação dos alunos por risco sem depender de um limiar.
+
+As diferenças de F1 entre cada modelo e a regra foram testadas com o teste de Wilcoxon
+pareado nas 50 dobras. Como as dobras repetidas não são totalmente independentes, os
+p-valores são tratados como indicativos.
+
+Além disso, um conjunto de teste estratificado com 20\% dos alunos (130 alunos) foi
+separado uma única vez. Os modelos treinados nos 80\% restantes foram usados para as
+matrizes de confusão, para a análise de erros e para o SHAP \cite{lundberg2017}, que
+mostra quanto cada atributo contribuiu para cada previsão do XGBoost.
+
+\subsection{Teste de generalização: Português $\rightarrow$ Matemática}
+\label{sub:transf}
+
+Para verificar se o que foi aprendido em Português vale para outra disciplina, os
+modelos foram treinados em Português e testados em toda a base de Matemática. Segundo os
+autores da base, 382 alunos aparecem nas duas tabelas. Esses alunos foram identificados
+pelos mesmos atributos de junção usados pelos autores e retirados do treino, que ficou
+com 275 alunos de Português (25,5\% em risco). Matemática tem outra distribuição de
+notas e o dobro da proporção de alunos em risco, o que torna o teste exigente.
+
+
+\section{Resultados Experimentais}
+\label{sec:4}
+
+\subsection{Validação cruzada}
+
+A Tabela~\ref{tab:cv} e a Figura~\ref{fig:cv} mostram o F1 e a PR-AUC de cada modelo nos
+três cenários. O classificador trivial tem F1 igual a zero em todos eles, o que confirma
+que a acurácia não serve para este problema.
+
+\input{tab_cv.tex}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{cv_f1_recall.png}
+\caption{F1 e \textit{recall} da classe ``em risco'' por cenário (média e desvio-padrão
+nas 50 dobras).}
+\label{fig:cv}
+\end{figure}
+
+\textbf{C0 -- Matrícula.} Sem nenhuma nota, a tarefa é difícil. A regra
+\texttt{failures}~$\geq$~1 alcançou F1 de 0,489, e o melhor modelo, o Random Forest com
+limiar ajustado, alcançou 0,513. Essa foi a única diferença significativa a favor de um
+modelo nesse cenário ($\Delta$F1~=~+0,024; $p$~=~0,010). O ajuste de limiar teve efeito
+grande no Random Forest: com o limiar padrão, ele identificou só 28\% dos alunos em risco
+(F1 de 0,376), e com o limiar ajustado passou a identificar 68\%. Isso ocorre porque o
+Random Forest produz probabilidades pouco calibradas para a classe minoritária, e o
+limiar de 0,5 fica alto demais. Ainda assim, os modelos ordenam melhor os alunos do que a
+regra (PR-AUC entre 0,46 e 0,52, contra 0,33), o que é útil quando a escola pode atender
+apenas os alunos com maior risco.
+
+\textbf{C1 -- 1º período.} Com a nota \texttt{G1}, todos os métodos melhoram muito. A
+regra \texttt{G1}~$<$~10 alcançou o maior F1 (0,685), e nenhum modelo a superou: o Random
+Forest com limiar ajustado (0,682) e o XGBoost (0,678) empataram com ela ($p$~=~0,71 e
+$p$~=~0,53), e a Regressão Logística ficou um pouco abaixo ($\Delta$F1~=~$-$0,025;
+$p$~=~0,003). A regra também teve o maior \textit{recall} (0,88). A vantagem dos modelos
+aparece na ordenação: a PR-AUC deles fica em torno de 0,72, contra 0,52 da regra. Ou seja,
+para decidir apenas quem está ou não em risco, a regra basta; para priorizar os alunos
+dentro do grupo em risco, os modelos são bem melhores.
+
+\textbf{C2 -- 2º período.} Com \texttt{G1} e \texttt{G2}, os modelos baseados em árvores
+superaram a regra \texttt{G2}~$<$~10 (F1 de 0,727): o XGBoost alcançou 0,765
+($\Delta$F1~=~+0,038; $p$~=~1,1$\times$10$^{-5}$) e o Random Forest com limiar ajustado,
+0,762 ($p$~=~2,9$\times$10$^{-5}$). Esse ganho, porém, chega tarde, quando restam poucas
+semanas de aula.
+
+\subsection{Matrizes de confusão e análise de erros}
+
+A Figura~\ref{fig:cm} mostra as matrizes de confusão do XGBoost no conjunto de teste
+separado. Em C1, o modelo identificou 15 dos 20 alunos em risco e gerou 15 falsos
+alarmes entre os 110 aprovados. Os falsos alarmes tinham, em média, \texttt{G1} de 8,2 e
+nota final de 10,4, ou seja, eram alunos que de fato estavam no limite e se recuperaram.
+Dos cinco alunos em risco não detectados, três tiraram 10 ou mais em \texttt{G1}. Um
+deles tirou 10 nos dois períodos e terminou o ano com nota final 1, e outro terminou com
+nota 0, o que sugere abandono. Casos assim são difíceis de prever com os dados
+disponíveis no 1º período.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{matrizes_confusao.png}
+\caption{Matrizes de confusão do XGBoost no conjunto de teste (130 alunos, 20 em risco).}
+\label{fig:cm}
+\end{figure}
+
+\subsection{Explicabilidade com SHAP}
+
+A Figura~\ref{fig:shap} mostra os atributos que mais influenciaram o XGBoost. Em C0, os
+mais importantes foram a escola (estudar na Mousinho da Silveira aumenta o risco), as
+reprovações anteriores, a qualidade da relação familiar, o desejo de cursar o ensino
+superior e a escolaridade do pai. Em C1, a nota \texttt{G1} domina: sua importância média
+(3,56) é mais de cinco vezes a do segundo atributo, \texttt{failures} (0,64). Isso explica
+por que a regra \texttt{G1}~$<$~10 já é tão competitiva nesse cenário.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.49\textwidth]{shap_c0.png}
+\includegraphics[width=.49\textwidth]{shap_c1.png}
+\caption{Valores SHAP do XGBoost nos cenários C0 (esquerda) e C1 (direita). Cada ponto é
+um aluno do conjunto de teste; valores positivos aumentam o risco previsto.}
+\label{fig:shap}
+\end{figure}
+
+\subsection{Generalização para Matemática}
+
+A Tabela~\ref{tab:transf} mostra os resultados com treino em Português e teste em
+Matemática. A regra fixa foi o método mais robusto: alcançou o maior F1 nos três
+cenários (0,488 em C0, 0,765 em C1 e 0,884 em C2). Os modelos perderam desempenho ao
+mudar de disciplina, principalmente com o limiar padrão: o Random Forest em C1 caiu para
+F1 de 0,519. O ajuste de limiar reduziu essa perda. Mesmo assim, os modelos mantiveram a
+melhor ordenação nos cenários com notas (ROC-AUC de 0,90 da Regressão Logística em C1,
+contra 0,83 da regra). Em C0, nenhum método passou de ROC-AUC 0,65, o que indica que os
+padrões de perfil aprendidos em Português pouco se transferem para Matemática.
+
+\input{tab_transf.tex}
+
+\subsection{Discussão}
+
+Os resultados respondem às duas perguntas do estudo. Quanto ao momento, a identificação
+útil do aluno em risco só se torna confiável a partir do 1º período: na matrícula, o
+melhor F1 ficou em 0,51, o que significa muitos alunos não detectados ou muitos falsos
+alarmes. Quanto ao valor do aprendizado de máquina, ele depende do uso pretendido. Para
+uma decisão binária, a regra \texttt{G1}~$<$~10 empata com os modelos no 1º período e
+generaliza melhor para outra disciplina. Para ordenar os alunos por risco, como quando
+há vagas limitadas de reforço, os modelos são claramente superiores. Os modelos só
+superam a regra no F1 após o 2º período, quando o ganho tem pouco valor prático. Um
+resultado inesperado foi o efeito do limiar: com o limiar padrão, o Random Forest parece
+o pior modelo em C0 e C1, mas, com o limiar ajustado, fica entre os melhores. Comparações
+entre modelos que não ajustam o limiar podem, portanto, levar a conclusões erradas.
+
+
+\section{Conclusão}
+\label{sec:5}
+
+Este estudo piloto investigou quão cedo é possível identificar o aluno em risco de
+reprovação e se modelos de aprendizado de máquina superam regras simples nessa tarefa,
+usando a base pública \textit{Student Performance}. Com validação cruzada repetida,
+testes de significância, cuidados contra vazamento de dados e um teste em outra
+disciplina, os resultados mostraram que: (i) apenas com dados de matrícula, a
+identificação é limitada (F1 de 0,51); (ii) após o 1º período, a regra
+\texttt{G1}~$<$~10 empata com os modelos no F1, embora os modelos ordenem os alunos
+muito melhor; (iii) os modelos superam a regra no F1 só após o 2º período; e (iv) a
+regra é mais robusta quando aplicada a outra disciplina.
+
+A principal contribuição é metodológica: mostrar que, nesta base, boa parte do
+desempenho relatado para modelos de aprendizado de máquina vem das notas do próprio ano,
+e que uma regra de uma linha é uma linha de base forte que deve sempre ser relatada. Na
+prática, uma escola poderia usar a regra \texttt{G1}~$<$~10 como alerta inicial e um
+modelo para priorizar o atendimento dentro do grupo sinalizado.
+
+O estudo tem limitações. A base é pequena (649 alunos), vem de apenas duas escolas e
+de um único ano letivo, e as faltas não estão separadas por período, o que obrigou a
+excluí-las. Os hiperparâmetros não foram otimizados, e os p-valores do teste de Wilcoxon
+são apenas indicativos. Como trabalhos futuros, propõe-se: aplicar o mesmo desenho
+experimental a dados de escolas brasileiras, com faltas e notas registradas ao longo do
+ano; incluir atributos de frequência e de engajamento por período; testar a calibração
+das probabilidades e o ajuste de hiperparâmetros; e avaliar o impacto de intervenções
+orientadas pelo modelo.
+
+
+\section{Links}
+\label{sec:links}
+
+\begin{itemize}
+    \item Link para o vídeo da apresentação: \url{https://drive.google.com/file/d/1xRSiMfqD9zY1W3hkuzaHOTYFEo9-n2rg/view?usp=drivesdk}
+
+    \item Link para os dados do projeto piloto (códigos, bases de dados): \url{https://github.com/VgavaBR123/Projeto_Integrador_Vinicius_Gava}
+
+\end{itemize}
+
+\bibliographystyle{sbc}
+\bibliography{sbc-template}
+
+\end{document}

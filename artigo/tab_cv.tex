@@ -1,0 +1,23 @@
+% Gerado por gerar_tabelas.py
+\begin{table}[ht]
+\centering
+\caption{F1 (média $\pm$ desvio-padrão) e PR-AUC da classe ``em risco'' na validação cruzada estratificada 5$\times$10 (Português). Em negrito, o maior F1 de cada cenário.}
+\label{tab:cv}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\hline
+ & \multicolumn{2}{c}{\textbf{C0 -- Matrícula}} & \multicolumn{2}{c}{\textbf{C1 -- 1º período}} & \multicolumn{2}{c}{\textbf{C2 -- 2º período}} \\
+\textbf{Modelo} & F1 & PR-AUC & F1 & PR-AUC & F1 & PR-AUC \\
+\hline
+Trivial (maioria) & 0,000 $\pm$ 0,000 & 0,154 & 0,000 $\pm$ 0,000 & 0,154 & 0,000 $\pm$ 0,000 & 0,154 \\
+Regra fixa$^\dagger$ & 0,489 $\pm$ 0,078 & 0,325 & \textbf{0,685 $\pm$ 0,050} & 0,516 & 0,727 $\pm$ 0,044 & 0,567 \\
+Regressão Logística & 0,476 $\pm$ 0,067 & 0,457 & 0,661 $\pm$ 0,055 & 0,716 & 0,719 $\pm$ 0,059 & 0,825 \\
+\quad + limiar ajustado & 0,464 $\pm$ 0,088 & 0,457 & 0,661 $\pm$ 0,055 & 0,716 & 0,718 $\pm$ 0,064 & 0,825 \\
+Random Forest & 0,376 $\pm$ 0,084 & 0,517 & 0,636 $\pm$ 0,081 & 0,716 & 0,755 $\pm$ 0,063 & 0,863 \\
+\quad + limiar ajustado & \textbf{0,513 $\pm$ 0,058} & 0,517 & 0,682 $\pm$ 0,048 & 0,716 & 0,762 $\pm$ 0,049 & 0,863 \\
+XGBoost & 0,479 $\pm$ 0,078 & 0,490 & 0,678 $\pm$ 0,063 & 0,718 & \textbf{0,765 $\pm$ 0,059} & 0,872 \\
+\quad + limiar ajustado & 0,468 $\pm$ 0,062 & 0,490 & 0,674 $\pm$ 0,058 & 0,718 & 0,743 $\pm$ 0,065 & 0,872 \\
+\hline
+\multicolumn{7}{l}{\footnotesize $^\dagger$ C0: \texttt{failures} $\geq 1$; C1: \texttt{G1} $< 10$; C2: \texttt{G2} $< 10$.}
+\end{tabular}}
+\end{table}

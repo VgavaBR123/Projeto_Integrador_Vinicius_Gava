@@ -1,4 +1,4 @@
-"""Gera as tabelas LaTeX do artigo (../artigo/tab_*.tex) a partir dos CSVs do notebook."""
+"""Gera as tabelas LaTeX do artigo (artigo/tab_*.tex) a partir dos CSVs do notebook."""
 import os
 
 import pandas as pd
@@ -65,8 +65,8 @@ def tabela_transf():
     return '\n'.join(out)
 
 
-os.makedirs('../artigo', exist_ok=True)
+os.makedirs('artigo', exist_ok=True)
 for arquivo, tabela in [('tab_cv.tex', tabela_cv()), ('tab_transf.tex', tabela_transf())]:
-    with open(f'../artigo/{arquivo}', 'w', encoding='utf-8') as f:
-        f.write('% Gerado por codigo/gerar_tabelas.py\n' + tabela + '\n')
+    with open(f'artigo/{arquivo}', 'w', encoding='utf-8') as f:
+        f.write('% Gerado por gerar_tabelas.py\n' + tabela + '\n')
 print('ok')

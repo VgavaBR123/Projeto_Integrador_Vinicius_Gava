@@ -1,0 +1,21 @@
+% Gerado por gerar_tabelas.py
+\begin{table}[ht]
+\centering
+\caption{Generalização entre disciplinas: treino nos 275 alunos de Português sem sobreposição e teste nos 395 alunos de Matemática.}
+\label{tab:transf}
+\small
+\begin{tabular}{lcccccc}
+\hline
+ & \multicolumn{2}{c}{\textbf{C0 -- Matrícula}} & \multicolumn{2}{c}{\textbf{C1 -- 1º período}} & \multicolumn{2}{c}{\textbf{C2 -- 2º período}} \\
+\textbf{Modelo} & F1 & ROC-AUC & F1 & ROC-AUC & F1 & ROC-AUC \\
+\hline
+Regra fixa$^\dagger$ & 0,488 & 0,642 & 0,765 & 0,828 & 0,884 & 0,924 \\
+Regressão Logística & 0,436 & 0,594 & 0,715 & 0,899 & 0,794 & 0,945 \\
+\quad + limiar ajustado & 0,439 & 0,594 & 0,713 & 0,899 & 0,794 & 0,945 \\
+Random Forest & 0,238 & 0,608 & 0,519 & 0,881 & 0,781 & 0,954 \\
+\quad + limiar ajustado & 0,443 & 0,608 & 0,743 & 0,881 & 0,810 & 0,954 \\
+XGBoost & 0,324 & 0,564 & 0,680 & 0,873 & 0,780 & 0,936 \\
+\quad + limiar ajustado & 0,429 & 0,564 & 0,727 & 0,873 & 0,797 & 0,936 \\
+\hline
+\end{tabular}
+\end{table}
